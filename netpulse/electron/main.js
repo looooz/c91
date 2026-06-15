@@ -91,21 +91,24 @@ function createFloatingWindow() {
 
   const display = screen.getPrimaryDisplay()
   floatingWindow = new BrowserWindow({
-    width: 180,
-    height: 80,
-    x: display.bounds.width - 200,
-    y: display.bounds.height - 120,
+    width: 260,
+    height: 160,
+    x: display.bounds.width - 290,
+    y: display.bounds.height - 200,
     frame: false,
     transparent: true,
-    alwaysOnTop: true,
+    alwaysOnTop: store.get('settings.floatingAlwaysOnTop', true),
     resizable: false,
     skipTaskbar: true,
+    hasShadow: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
   })
+
+  floatingWindow.setOpacity(store.get('settings.floatingOpacity', 0.8))
 
   if (isDev) {
     floatingWindow.loadURL('http://localhost:5173/#/floating')
@@ -847,6 +850,35 @@ ipcMain.handle('delete-store-value', (event, key) => {
   return true
 })
 
+ipcMain.handle('save-test-record', (event, record) => {
+  try {
+    const safeRecord = JSON.parse(JSON.stringify(record || {}))
+    safeRecord.id = safeRecord.id || Date.now()
+    safeRecord.timestamp = safeRecord.timestamp || Date.now()
+    let history = store.get('history', [])
+    if (!Array.isArray(history)) {
+      history = []
+    }
+    history.unshift(safeRecord)
+    if (history.length > 500) history.length = 500
+    store.set('history', history)
+    return true
+  } catch (e) {
+    console.error('保存测试记录失败:', e)
+    return false
+  }
+})
+
+ipcMain.handle('get-test-history', () => {
+  try {
+    const history = store.get('history', [])
+    return Array.isArray(history) ? history : []
+  } catch (e) {
+    console.error('获取测试历史失败:', e)
+    return []
+  }
+})
+
 ipcMain.handle('window-minimize', () => {
   if (mainWindow) mainWindow.minimize()
 })
@@ -882,6 +914,14 @@ ipcMain.handle('set-floating-opacity', (event, opacity) => {
 
 ipcMain.handle('set-floating-always-on-top', (event, flag) => {
   if (floatingWindow) floatingWindow.setAlwaysOnTop(flag)
+})
+
+ipcMain.handle('trigger-quick-test', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.show()
+    mainWindow.focus()
+    mainWindow.webContents.send('quick-test')
+  }
 })
 
 ipcMain.handle('get-processes', async () => {

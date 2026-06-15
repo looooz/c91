@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 
 export const useAppStore = defineStore('app', () => {
   const isDark = ref(true)
@@ -9,9 +9,17 @@ export const useAppStore = defineStore('app', () => {
   const testPhase = ref('')
   const testProgress = ref(0)
   const speedHistory = ref({ download: [], upload: [] })
+  const pendingQuickTest = ref(false)
+  const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
 
   const downloadSpeedFormatted = computed(() => formatSpeed(currentDownloadSpeed.value))
   const uploadSpeedFormatted = computed(() => formatSpeed(currentUploadSpeed.value))
+  const effectiveChartTheme = computed(() => {
+    try {
+      const root = document.documentElement
+      return root.classList.contains('dark') ? 'dark' : undefined
+    } catch (e) { return 'dark' }
+  })
 
   function formatSpeed(bytesPerSec) {
     if (!bytesPerSec || bytesPerSec < 0) return '0 B/s'
@@ -45,10 +53,28 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  function triggerQuickTest() {
+    pendingQuickTest.value = true
+  }
+
+  function consumeQuickTest() {
+    const v = pendingQuickTest.value
+    pendingQuickTest.value = false
+    return v
+  }
+
+  function initOnlineListeners() {
+    if (typeof window === 'undefined') return
+    window.addEventListener('online', () => { isOnline.value = true })
+    window.addEventListener('offline', () => { isOnline.value = false })
+  }
+
   return {
     isDark, currentDownloadSpeed, currentUploadSpeed, isTesting, testPhase,
     testProgress, speedHistory, downloadSpeedFormatted, uploadSpeedFormatted,
-    formatSpeed, formatSpeedMbps, updateSpeed, toggleTheme
+    pendingQuickTest, isOnline, effectiveChartTheme,
+    formatSpeed, formatSpeedMbps, updateSpeed, toggleTheme,
+    triggerQuickTest, consumeQuickTest, initOnlineListeners
   }
 })
 
@@ -74,11 +100,47 @@ export const useSettingsStore = defineStore('settings', () => {
     chartTheme: 'dark'
   })
 
+  let systemMediaQuery = null
+  let systemThemeHandler = null
+
+  function applyTheme() {
+    const root = document.documentElement
+    const theme = settings.value.theme
+
+    if (systemMediaQuery && systemThemeHandler) {
+      systemMediaQuery.removeEventListener('change', systemThemeHandler)
+      systemThemeHandler = null
+    }
+
+    if (theme === 'dark') {
+      root.classList.add('dark')
+    } else if (theme === 'light') {
+      root.classList.remove('dark')
+    } else if (theme === 'system') {
+      if (window.matchMedia) {
+        systemMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+        const update = () => {
+          if (systemMediaQuery.matches) {
+            root.classList.add('dark')
+          } else {
+            root.classList.remove('dark')
+          }
+        }
+        systemThemeHandler = update
+        update()
+        systemMediaQuery.addEventListener('change', update)
+      } else {
+        root.classList.add('dark')
+      }
+    }
+  }
+
   async function loadSettings() {
     try {
       const saved = await window.electronAPI.getStoreValue('settings')
       if (saved) Object.assign(settings.value, saved)
     } catch (e) { /* ignore */ }
+    applyTheme()
   }
 
   async function saveSettings() {
@@ -87,5 +149,9 @@ export const useSettingsStore = defineStore('settings', () => {
     } catch (e) { /* ignore */ }
   }
 
-  return { settings, loadSettings, saveSettings }
+  watch(() => settings.value.theme, () => {
+    applyTheme()
+  })
+
+  return { settings, loadSettings, saveSettings, applyTheme }
 })

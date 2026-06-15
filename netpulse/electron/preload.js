@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getStoreValue: (key) => ipcRenderer.invoke('get-store-value', key),
   setStoreValue: (key, value) => ipcRenderer.invoke('set-store-value', key, value),
   deleteStoreValue: (key) => ipcRenderer.invoke('delete-store-value', key),
+  saveTestRecord: (record) => ipcRenderer.invoke('save-test-record', record),
+  getTestHistory: () => ipcRenderer.invoke('get-test-history'),
 
   windowMinimize: () => ipcRenderer.invoke('window-minimize'),
   windowMaximize: () => ipcRenderer.invoke('window-maximize'),
@@ -32,6 +34,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   toggleFloatingWindow: () => ipcRenderer.invoke('toggle-floating-window'),
   setFloatingOpacity: (opacity) => ipcRenderer.invoke('set-floating-opacity', opacity),
   setFloatingAlwaysOnTop: (flag) => ipcRenderer.invoke('set-floating-always-on-top', flag),
+  triggerQuickTest: () => ipcRenderer.invoke('trigger-quick-test'),
   getProcesses: () => ipcRenderer.invoke('get-processes'),
   showNotification: (title, body) => ipcRenderer.invoke('show-notification', { title, body }),
   getOsInfo: () => ipcRenderer.invoke('get-os-info'),

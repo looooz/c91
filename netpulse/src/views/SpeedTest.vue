@@ -121,7 +121,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted, shallowRef } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, shallowRef, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Document } from '@element-plus/icons-vue'
 import VChart from 'vue-echarts'
@@ -149,6 +149,12 @@ use([
 ])
 
 const appStore = useAppStore()
+
+watch(() => appStore.pendingQuickTest, (val) => {
+  if (val && !isRunning.value && appStore.consumeQuickTest()) {
+    nextTick(() => startTest())
+  }
+}, { immediate: true })
 
 const selectedServer = ref('auto')
 const threadCount = ref(4)
@@ -506,31 +512,38 @@ async function saveReport() {
     timestamp: Date.now(),
     date: formatDate(Date.now()),
     server: selectedServer.value,
+    serverName: SPEED_TEST_SERVERS.find(s => s.id === selectedServer.value)?.name || '未知',
     threads: threadCount.value,
     duration: testDuration.value,
-    downloadSpeed: rawResults.downloadSpeed,
-    uploadSpeed: rawResults.uploadSpeed,
-    ping: rawResults.ping,
-    jitter: rawResults.jitter,
-    packetLoss: rawResults.packetLoss,
-    samples: [...speedSamples.value]
+    downloadSpeed: rawResults.downloadSpeed || 0,
+    uploadSpeed: rawResults.uploadSpeed || 0,
+    ping: rawResults.ping || 0,
+    jitter: rawResults.jitter || 0,
+    packetLoss: rawResults.packetLoss || 0,
+    samples: speedSamples.value.slice(-60)
   }
   try {
-    let history = []
-    const stored = await window.electronAPI.getStoreValue('history')
-    if (Array.isArray(stored)) history = stored
-    history.unshift(report)
-    if (history.length > 100) history = history.slice(0, 100)
-    await window.electronAPI.setStoreValue('history', history)
-    ElMessage.success('测试报告已保存')
+    if (!window.electronAPI?.saveTestRecord) {
+      ElMessage.warning('当前环境不支持保存报告')
+      return
+    }
+    const ok = await window.electronAPI.saveTestRecord(report)
+    if (ok) {
+      ElMessage.success('测试报告已保存')
+      await loadLastResult()
+    } else {
+      ElMessage.error('保存报告失败：写入存储失败')
+    }
   } catch (e) {
-    ElMessage.error('保存报告失败')
+    console.error('保存报告异常:', e)
+    ElMessage.error('保存报告失败：' + (e?.message || '未知错误'))
   }
 }
 
 async function loadLastResult() {
   try {
-    const history = await window.electronAPI.getStoreValue('history')
+    if (!window.electronAPI?.getTestHistory) return
+    const history = await window.electronAPI.getTestHistory()
     if (Array.isArray(history) && history.length > 0) {
       lastResult.value = history[0]
     }

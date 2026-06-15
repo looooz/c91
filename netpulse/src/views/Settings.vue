@@ -280,6 +280,26 @@ watch(settings, () => {
   settingsStore.saveSettings()
 }, { deep: true })
 
+watch(() => settings.value.floatingWindow, (val) => {
+  window.electronAPI?.toggleFloatingWindow?.().then((opened) => {
+    if (opened !== val) {
+      settings.value.floatingWindow = opened
+    }
+  }).catch(() => {})
+})
+
+watch(() => settings.value.floatingOpacity, (val) => {
+  window.electronAPI?.setFloatingOpacity?.(val)
+})
+
+watch(() => settings.value.floatingAlwaysOnTop, (val) => {
+  window.electronAPI?.setFloatingAlwaysOnTop?.(val)
+})
+
+watch(() => settings.value.autoStart, (val) => {
+  window.electronAPI?.setAutoStart?.(val).catch(() => {})
+})
+
 async function handleClearData() {
   try {
     await ElMessageBox.confirm(

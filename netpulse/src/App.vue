@@ -81,11 +81,12 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAppStore } from '@/store'
+import { useAppStore, useSettingsStore } from '@/store'
 
 const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore()
+const settingsStore = useSettingsStore()
 
 const sidebarCollapsed = ref(false)
 const isMaximized = ref(false)
@@ -136,17 +137,36 @@ function onSpeedUpdate(data) {
   appStore.updateSpeed(data)
 }
 
-onMounted(() => {
+function onQuickTestReceived() {
+  if (appStore.isTesting) return
+  appStore.triggerQuickTest()
+  if (currentRoute.value !== '/speed-test') {
+    router.push('/speed-test')
+  }
+}
+
+onMounted(async () => {
+  appStore.initOnlineListeners()
   checkMaximized()
   if (window.electronAPI?.onNetworkSpeedUpdate) {
     window.electronAPI.onNetworkSpeedUpdate(onSpeedUpdate)
   }
-  document.documentElement.classList.add('dark')
+  if (window.electronAPI?.onQuickTest) {
+    window.electronAPI.onQuickTest(onQuickTestReceived)
+  }
+  try {
+    await settingsStore.loadSettings()
+  } catch (e) {
+    document.documentElement.classList.add('dark')
+  }
 })
 
 onUnmounted(() => {
   if (window.electronAPI?.removeNetworkSpeedListener) {
     window.electronAPI.removeNetworkSpeedListener()
+  }
+  if (window.electronAPI?.removeQuickTestListener) {
+    window.electronAPI.removeQuickTestListener()
   }
 })
 </script>
