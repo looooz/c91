@@ -272,10 +272,15 @@ function handleContextMenu() {
 }
 
 let resizeObserver = null
+let originalBodyBackground = null
 
 onMounted(async () => {
   appStore.initOnlineListeners()
   detectTheme()
+
+  originalBodyBackground = document.body.style.background
+  document.body.style.background = 'transparent'
+  document.documentElement.style.background = 'transparent'
 
   try {
     await settingsStore.loadSettings()
@@ -320,6 +325,11 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  if (originalBodyBackground !== null) {
+    document.body.style.background = originalBodyBackground
+  }
+  document.documentElement.style.background = ''
+  originalBodyBackground = null
   if (speedListenerCleanup) { try { speedListenerCleanup() } catch (e) {} }
   speedListenerCleanup = null
   if (resizeObserver) { try { resizeObserver.disconnect() } catch (e) {} }

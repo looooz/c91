@@ -1,5 +1,13 @@
 <template>
-  <div class="app-container" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
+  <div v-if="isFloatingRoute" class="floating-route-container">
+    <router-view v-slot="{ Component }">
+      <transition name="fade" mode="out-in">
+        <component :is="Component" />
+      </transition>
+    </router-view>
+  </div>
+
+  <div v-else class="app-container" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
     <div class="title-bar">
       <div class="title-bar-left" @click="toggleSidebar">
         <el-icon class="sidebar-toggle" :size="16">
@@ -103,6 +111,7 @@ const navItems = [
 ]
 
 const currentRoute = computed(() => route.path)
+const isFloatingRoute = computed(() => route.path === '/floating')
 
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value
@@ -172,6 +181,14 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" scoped>
+.floating-route-container {
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  -webkit-app-region: drag;
+}
+
 .app-container {
   display: flex;
   flex-direction: column;
@@ -197,7 +214,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 12px 0 80px;
   -webkit-app-region: no-drag;
   cursor: pointer;
   height: 100%;

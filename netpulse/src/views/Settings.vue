@@ -281,7 +281,8 @@ watch(settings, () => {
 }, { deep: true })
 
 watch(() => settings.value.floatingWindow, (val) => {
-  window.electronAPI?.toggleFloatingWindow?.().then((opened) => {
+  if (!window.electronAPI?.toggleFloatingWindow) return
+  window.electronAPI.toggleFloatingWindow().then((opened) => {
     if (opened !== val) {
       settings.value.floatingWindow = opened
     }
@@ -297,7 +298,8 @@ watch(() => settings.value.floatingAlwaysOnTop, (val) => {
 })
 
 watch(() => settings.value.autoStart, (val) => {
-  window.electronAPI?.setAutoStart?.(val).catch(() => {})
+  if (!window.electronAPI?.setAutoStart) return
+  window.electronAPI.setAutoStart(val).catch(() => {})
 })
 
 async function handleClearData() {
