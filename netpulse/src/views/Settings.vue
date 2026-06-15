@@ -11,7 +11,7 @@
             <span class="label-text">测试时长</span>
             <span class="label-desc">每次测速的持续时间</span>
           </div>
-          <el-radio-group v-model="settings.testDuration" size="small">
+          <el-radio-group v-model="settingsStore.settingsStore.settings.value.value.testDuration" size="small">
             <el-radio-button :value="5">5s</el-radio-button>
             <el-radio-button :value="10">10s</el-radio-button>
             <el-radio-button :value="15">15s</el-radio-button>
@@ -23,7 +23,7 @@
             <span class="label-text">并发线程</span>
             <span class="label-desc">测速时使用的线程数量</span>
           </div>
-          <el-radio-group v-model="settings.threads" size="small">
+          <el-radio-group v-model="settingsStore.settings.value.threads" size="small">
             <el-radio-button :value="2">2</el-radio-button>
             <el-radio-button :value="4">4</el-radio-button>
             <el-radio-button :value="8">8</el-radio-button>
@@ -35,7 +35,7 @@
             <span class="label-text">自动测速间隔</span>
             <span class="label-desc">定时执行网络测速</span>
           </div>
-          <el-select v-model="settings.autoTestInterval" size="small" style="width: 160px">
+          <el-select v-model="settingsStore.settings.value.autoTestInterval" size="small" style="width: 160px">
             <el-option :value="0" label="关闭" />
             <el-option :value="3600" label="每小时" />
             <el-option :value="86400" label="每天" />
@@ -46,7 +46,7 @@
             <span class="label-text">测试文件大小</span>
             <span class="label-desc">测速下载的文件大小</span>
           </div>
-          <el-select v-model="settings.testFileSize" size="small" style="width: 160px">
+          <el-select v-model="settingsStore.settings.value.testFileSize" size="small" style="width: 160px">
             <el-option :value="1" label="1 MB" />
             <el-option :value="5" label="5 MB" />
             <el-option :value="10" label="10 MB" />
@@ -68,7 +68,7 @@
             <span class="label-text">主题</span>
             <span class="label-desc">应用界面主题风格</span>
           </div>
-          <el-radio-group v-model="settings.theme" size="small">
+          <el-radio-group v-model="settingsStore.settings.value.theme" size="small">
             <el-radio-button value="dark">深色</el-radio-button>
             <el-radio-button value="light">浅色</el-radio-button>
             <el-radio-button value="system">跟随系统</el-radio-button>
@@ -79,7 +79,7 @@
             <span class="label-text">悬浮窗样式</span>
             <span class="label-desc">显示桌面悬浮速度窗口</span>
           </div>
-          <el-switch v-model="settings.floatingWindow" />
+          <el-switch v-model="settingsStore.settings.value.floatingWindow" />
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -88,14 +88,14 @@
           </div>
           <div class="slider-control">
             <el-slider
-              v-model="settings.floatingOpacity"
+              v-model="settingsStore.settings.value.floatingOpacity"
               :min="0.3"
               :max="1"
               :step="0.05"
               :show-tooltip="false"
               style="width: 140px"
             />
-            <span class="slider-value">{{ settings.floatingOpacity.toFixed(2) }}</span>
+            <span class="slider-value">{{ (settingsStore.settings.value?.floatingOpacity ?? 0).toFixed(2) }}</span>
           </div>
         </div>
         <div class="setting-row">
@@ -103,7 +103,7 @@
             <span class="label-text">图表主题</span>
             <span class="label-desc">数据图表的配色方案</span>
           </div>
-          <el-radio-group v-model="settings.chartTheme" size="small">
+          <el-radio-group v-model="settingsStore.settings.value.chartTheme" size="small">
             <el-radio-button value="dark">深色</el-radio-button>
             <el-radio-button value="light">浅色</el-radio-button>
           </el-radio-group>
@@ -122,7 +122,7 @@
             <span class="label-text">测速完成通知</span>
             <span class="label-desc">测速结束后发送通知</span>
           </div>
-          <el-switch v-model="settings.testCompleteNotify" />
+          <el-switch v-model="settingsStore.settings.value.testCompleteNotify" />
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -130,16 +130,16 @@
             <span class="label-desc">网速低于阈值时告警</span>
           </div>
           <div class="toggle-with-input">
-            <el-switch v-model="settings.speedAlertEnabled" />
+            <el-switch v-model="settingsStore.settings.value.speedAlertEnabled" />
             <el-input-number
-              v-if="settings.speedAlertEnabled"
-              v-model="settings.speedAlertThreshold"
+              v-if="settingsStore.settings.value.speedAlertEnabled"
+              v-model="settingsStore.settings.value.speedAlertThreshold"
               :min="1"
               :max="1000"
               size="small"
               style="width: 120px; margin-left: 12px"
             />
-            <span v-if="settings.speedAlertEnabled" class="input-suffix">Mbps</span>
+            <span v-if="settingsStore.settings.value.speedAlertEnabled" class="input-suffix">Mbps</span>
           </div>
         </div>
         <div class="setting-row">
@@ -148,16 +148,16 @@
             <span class="label-desc">延迟高于阈值时告警</span>
           </div>
           <div class="toggle-with-input">
-            <el-switch v-model="settings.latencyAlertEnabled" />
+            <el-switch v-model="settingsStore.settings.value.latencyAlertEnabled" />
             <el-input-number
-              v-if="settings.latencyAlertEnabled"
-              v-model="settings.latencyAlertThreshold"
+              v-if="settingsStore.settings.value.latencyAlertEnabled"
+              v-model="settingsStore.settings.value.latencyAlertThreshold"
               :min="1"
               :max="5000"
               size="small"
               style="width: 120px; margin-left: 12px"
             />
-            <span v-if="settings.latencyAlertEnabled" class="input-suffix">ms</span>
+            <span v-if="settingsStore.settings.value.latencyAlertEnabled" class="input-suffix">ms</span>
           </div>
         </div>
         <div class="setting-row">
@@ -165,7 +165,7 @@
             <span class="label-text">断网告警</span>
             <span class="label-desc">检测到断网时发送告警</span>
           </div>
-          <el-switch v-model="settings.disconnectAlertEnabled" />
+          <el-switch v-model="settingsStore.settings.value.disconnectAlertEnabled" />
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -174,14 +174,14 @@
           </div>
           <div class="toggle-with-input">
             <el-input-number
-              v-model="settings.monthlyTrafficLimit"
+              v-model="settingsStore.settings.value.monthlyTrafficLimit"
               :min="0"
               :max="10000"
               size="small"
               style="width: 120px"
             />
             <span class="input-suffix">GB</span>
-            <span class="limit-hint">{{ settings.monthlyTrafficLimit === 0 ? '不限制' : '' }}</span>
+            <span class="limit-hint">{{ (settingsStore.settings.value?.monthlyTrafficLimit ?? 0) === 0 ? '不限制' : '' }}</span>
           </div>
         </div>
         <div class="setting-row">
@@ -190,10 +190,10 @@
             <span class="label-desc">每日流量超过阈值时告警</span>
           </div>
           <div class="toggle-with-input">
-            <el-switch v-model="settings.dailyTrafficAlertEnabled" />
+            <el-switch v-model="settingsStore.settings.value.dailyTrafficAlertEnabled" />
             <el-input-number
-              v-if="settings.dailyTrafficAlertEnabled"
-              v-model="settings.dailyTrafficThreshold"
+              v-if="settingsStore.settings.value.dailyTrafficAlertEnabled"
+              v-model="settingsStore.settings.value.dailyTrafficThreshold"
               :min="0.1"
               :max="1000"
               :step="0.5"
@@ -201,7 +201,7 @@
               size="small"
               style="width: 120px; margin-left: 12px"
             />
-            <span v-if="settings.dailyTrafficAlertEnabled" class="input-suffix">GB</span>
+            <span v-if="settingsStore.settings.value.dailyTrafficAlertEnabled" class="input-suffix">GB</span>
           </div>
         </div>
       </div>
@@ -218,14 +218,14 @@
             <span class="label-text">开机自启动</span>
             <span class="label-desc">系统启动时自动运行</span>
           </div>
-          <el-switch v-model="settings.autoStart" />
+          <el-switch v-model="settingsStore.settings.value.autoStart" />
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <span class="label-text">悬浮窗置顶</span>
             <span class="label-desc">悬浮窗始终保持在最前面</span>
           </div>
-          <el-switch v-model="settings.floatingAlwaysOnTop" />
+          <el-switch v-model="settingsStore.settings.value.floatingAlwaysOnTop" />
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -264,40 +264,52 @@
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue'
+import { onMounted, watch, ref } from 'vue'
 import { Odometer, Brush, Bell, Monitor, InfoFilled, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { useSettingsStore } from '@/store'
 
 const settingsStore = useSettingsStore()
-const { settings } = settingsStore
+const saveTimer = ref(null)
 
 onMounted(() => {
-  settingsStore.loadSettings()
+  try {
+    if (settingsStore.isLoading) return
+    settingsStore.loadSettings()
+  } catch (e) { /* ignore */ }
 })
 
-watch(settings, () => {
-  settingsStore.saveSettings()
+watch(() => settingsStore.settingsStore.settings.value.value, () => {
+  if (settingsStore.isLoading || settingsStore.isSaving) return
+  if (saveTimer.value) clearTimeout(saveTimer.value)
+  saveTimer.value = setTimeout(() => {
+    settingsStore.saveSettings()
+    saveTimer.value = null
+  }, 400)
 }, { deep: true })
 
-watch(() => settings.value.floatingWindow, (val) => {
+watch(() => settingsStore.settingsStore.settings.value.value.floatingWindow, (val) => {
   if (!window.electronAPI?.toggleFloatingWindow) return
   window.electronAPI.toggleFloatingWindow().then((opened) => {
     if (opened !== val) {
-      settings.value.floatingWindow = opened
+      settingsStore.settingsStore.settings.value.value.floatingWindow = opened
     }
   }).catch(() => {})
 })
 
-watch(() => settings.value.floatingOpacity, (val) => {
-  window.electronAPI?.setFloatingOpacity?.(val)
+watch(() => settingsStore.settingsStore.settings.value.value.floatingOpacity, (val) => {
+  try {
+    window.electronAPI?.setFloatingOpacity?.(val)
+  } catch (e) { /* ignore */ }
 })
 
-watch(() => settings.value.floatingAlwaysOnTop, (val) => {
-  window.electronAPI?.setFloatingAlwaysOnTop?.(val)
+watch(() => settingsStore.settingsStore.settings.value.value.floatingAlwaysOnTop, (val) => {
+  try {
+    window.electronAPI?.setFloatingAlwaysOnTop?.(val)
+  } catch (e) { /* ignore */ }
 })
 
-watch(() => settings.value.autoStart, (val) => {
+watch(() => settingsStore.settingsStore.settings.value.value.autoStart, (val) => {
   if (!window.electronAPI?.setAutoStart) return
   window.electronAPI.setAutoStart(val).catch(() => {})
 })
@@ -315,7 +327,7 @@ async function handleClearData() {
       }
     )
     try {
-      await window.electronAPI.clearAllData()
+      await window.electronAPI?.clearAllData?.()
       ElMessage.success('数据已清除')
     } catch (e) {
       ElMessage.error('清除数据失败')

@@ -83,6 +83,7 @@ export const useSettingsStore = defineStore('settings', () => {
     testDuration: 10,
     threads: 4,
     autoTestInterval: 0,
+    testFileSize: 5,
     theme: 'dark',
     floatingWindow: true,
     floatingOpacity: 0.8,
@@ -100,6 +101,8 @@ export const useSettingsStore = defineStore('settings', () => {
     chartTheme: 'dark'
   })
 
+  const isLoading = ref(false)
+  const isSaving = ref(false)
   let systemMediaQuery = null
   let systemThemeHandler = null
 
@@ -136,22 +139,33 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function loadSettings() {
+    if (isLoading.value || isSaving.value) return
+    isLoading.value = true
     try {
-      const saved = await window.electronAPI.getStoreValue('settings')
-      if (saved) Object.assign(settings.value, saved)
-    } catch (e) { /* ignore */ }
+      const saved = await window.electronAPI?.getStoreValue?.('settings')
+      if (saved && typeof saved === 'object') {
+        Object.assign(settings.value, saved)
+      }
+    } catch (e) { /* ignore */ } finally {
+      isLoading.value = false
+    }
     applyTheme()
   }
 
   async function saveSettings() {
+    if (isLoading.value || isSaving.value) return
+    isSaving.value = true
     try {
-      await window.electronAPI.setStoreValue('settings', settings.value)
-    } catch (e) { /* ignore */ }
+      const payload = JSON.parse(JSON.stringify(settings.value))
+      await window.electronAPI?.setStoreValue?.('settings', payload)
+    } catch (e) { /* ignore */ } finally {
+      setTimeout(() => { isSaving.value = false }, 100)
+    }
   }
 
   watch(() => settings.value.theme, () => {
-    applyTheme()
+    if (!isLoading.value) applyTheme()
   })
 
-  return { settings, loadSettings, saveSettings, applyTheme }
+  return { settings, loadSettings, saveSettings, applyTheme, isLoading, isSaving }
 })

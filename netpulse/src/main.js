@@ -11,6 +11,21 @@ import './assets/styles/global.scss'
 const app = createApp(App)
 const pinia = createPinia()
 
+app.config.errorHandler = (err, instance, info) => {
+  console.error('[NetPulse] Vue Error:', err, info)
+  console.error('[NetPulse] Component:', instance?.$options?.name || instance?.type?.name || 'unknown')
+}
+
+window.addEventListener('error', (event) => {
+  console.error('[NetPulse] Global Error:', event.error || event.message)
+  event.preventDefault()
+})
+
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[NetPulse] Unhandled Rejection:', event.reason)
+  event.preventDefault()
+})
+
 app.use(pinia)
 app.use(router)
 app.use(ElementPlus, { size: 'default' })
